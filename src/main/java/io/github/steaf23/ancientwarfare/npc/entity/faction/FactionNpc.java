@@ -174,7 +174,7 @@ public class FactionNpc extends BaseNpc implements FactionOwned {
 			return AWEntities.FACTION_NPC.getDescriptionId();
 		}
 
-		return "ancientwarfare:npc.faction." + npcData.faction().identifier().getPath() + "." + npcData.npcType().getPath();
+		return "npc.ancientwarfare." + npcData.faction().identifier().getPath() + "." + npcData.npcType().getPath();
 	}
 
 	public @Nullable Identifier getFullNpcId() {

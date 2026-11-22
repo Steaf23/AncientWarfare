@@ -41,14 +41,15 @@ import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 
 import java.util.ArrayList;
-import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
-import java.util.Map;
 import java.util.MissingResourceException;
 import java.util.Optional;
+import java.util.Set;
 
 
 public class TemplateRuleBlock extends TemplateRule {
+
 	protected BlockState state = Blocks.AIR.defaultBlockState();
 	private Identifier legacyId;
 	private CompoundTag jsonRule = null;
@@ -92,16 +93,13 @@ public class TemplateRuleBlock extends TemplateRule {
 				state = AWBlocks.INVALID_CONVERSION.defaultBlockState();
 				this.nbt = new CompoundTag();
 				this.nbt.store("comment", Codec.STRING.listOf(), failComment);
-			}
-			else {
+			} else {
 				this.nbt = tag.read("teData", CompoundTag.CODEC).orElse(new CompoundTag());
 			}
-		}
-		catch (MissingResourceException e) {
+		} catch (MissingResourceException e) {
 //			AncientWarfareStructure.LOG.warn("Unable to find blockstate while parsing structure template thus replacing it with air - {}.", e.getMessage());
 			state = Blocks.AIR.defaultBlockState();
-		}
-		catch (TemplateParsingException.TemplateRuleParsingException e) {
+		} catch (TemplateParsingException.TemplateRuleParsingException e) {
 			System.out.println(e.getMessage());
 			state = Blocks.AIR.defaultBlockState();
 		}
@@ -149,6 +147,7 @@ public class TemplateRuleBlock extends TemplateRule {
 		ValueInput blockStateData = data.childOrEmpty("blockState");
 		Identifier originalId = Identifier.parse(blockStateData.getStringOr("blockName", "minecraft:air"));
 		Identifier blockId = originalId;
+		Set<String> propertiesToIgnore = new HashSet<>();
 		ValueInput stateProperties = blockStateData.childOrEmpty("properties");
 		if (blockId.getNamespace().equals("minecraft")) {
 			switch (blockId.getPath()) {
@@ -167,8 +166,17 @@ public class TemplateRuleBlock extends TemplateRule {
 					blockId = Identifier.withDefaultNamespace(variant + "_slab");
 				}
 				case "wooden_door" -> blockId = Identifier.withDefaultNamespace("oak_door");
-				case "lit_pumpkin" ->
+				case "lit_pumpkin" -> {
+					if (stateProperties.getString("lit").equals("false")) {
+						blockId = Identifier.withDefaultNamespace("carved_pumpkin");
+					} else {
 						blockId = Identifier.withDefaultNamespace("jack_o_lantern");
+					}
+					propertiesToIgnore.add("lit");
+				}
+				case "pumpkin" -> {
+					blockId = Identifier.withDefaultNamespace("carved_pumpkin");
+				}
 				case "magma" -> blockId = Identifier.withDefaultNamespace("magma_block");
 				case "fence" -> blockId = Identifier.withDefaultNamespace("oak_fence");
 				case "fence_gate" -> blockId = Identifier.withDefaultNamespace("oak_fence_gate");
@@ -197,50 +205,46 @@ public class TemplateRuleBlock extends TemplateRule {
 					if (variant.equals("coarse_dirt")) {
 						blockId = Identifier.withDefaultNamespace("coarse_dirt");
 					}
+
+					if (stateProperties.getStringOr("snowy", "false").equals("false")) {
+						blockId = Identifier.withDefaultNamespace("dirt");
+						propertiesToIgnore.add("snowy");
+					} else {
+						blockId = Identifier.withDefaultNamespace("grass_block");
+					}
+				}
+				case "frosted_ice" -> {
+					blockId = Identifier.withDefaultNamespace("ice");
+					propertiesToIgnore.add("age");
 				}
 				case "grass_path" -> blockId = Identifier.withDefaultNamespace("dirt_path");
-				case "stone_stairs" ->
-						blockId = Identifier.withDefaultNamespace("cobblestone_stairs");
-				case "nether_brick" ->
-						blockId = Identifier.withDefaultNamespace("nether_bricks");
-				case "daylight_detector_inverted" ->
-						blockId = Identifier.withDefaultNamespace("daylight_detector");
-				case "red_nether_brick" ->
-						blockId = Identifier.withDefaultNamespace("red_nether_bricks");
+				case "stone_stairs" -> blockId = Identifier.withDefaultNamespace("cobblestone_stairs");
+				case "nether_brick" -> blockId = Identifier.withDefaultNamespace("nether_bricks");
+				case "daylight_detector_inverted" -> blockId = Identifier.withDefaultNamespace("daylight_detector");
+				case "red_nether_brick" -> blockId = Identifier.withDefaultNamespace("red_nether_bricks");
 				case "web" -> blockId = Identifier.withDefaultNamespace("cobweb");
 				case "snow_layer" -> blockId = Identifier.withDefaultNamespace("snow");
 				case "trapdoor" -> blockId = Identifier.withDefaultNamespace("oak_trapdoor");
 				case "wooden_button" -> blockId = Identifier.withDefaultNamespace("oak_button");
-				case "wooden_pressure_plate" ->
-						blockId = Identifier.withDefaultNamespace("oak_pressure_plate");
+				case "wooden_pressure_plate" -> blockId = Identifier.withDefaultNamespace("oak_pressure_plate");
 				case "silver_glazed_terracotta" ->
 						blockId = Identifier.withDefaultNamespace("light_gray_glazed_terracotta");
 				case "grass" -> blockId = Identifier.withDefaultNamespace("grass_block");
-				case "end_bricks" ->
-						blockId = Identifier.withDefaultNamespace("end_stone_bricks");
+				case "end_bricks" -> blockId = Identifier.withDefaultNamespace("end_stone_bricks");
 				case "slime" -> blockId = Identifier.withDefaultNamespace("slime_block");
-				case "quartz_ore" ->
-						blockId = Identifier.withDefaultNamespace("nether_quartz_ore");
+				case "quartz_ore" -> blockId = Identifier.withDefaultNamespace("nether_quartz_ore");
 				case "reeds" -> blockId = Identifier.withDefaultNamespace("sugar_cane");
 				case "deadbush" -> blockId = Identifier.withDefaultNamespace("dead_bush");
 				case "melon_block" -> blockId = Identifier.withDefaultNamespace("melon");
 				case "portal" -> blockId = Identifier.withDefaultNamespace("nether_portal");
 				case "mob_spawner" -> blockId = Identifier.withDefaultNamespace("spawner");
 				case "lit_furnace" -> blockId = Identifier.withDefaultNamespace("furnace");
-				case "lit_redstone_lamp" ->
-						blockId = Identifier.withDefaultNamespace("redstone_lamp");
-				case "lit_redstone_ore" ->
-						blockId = Identifier.withDefaultNamespace("redstone_ore");
-				case "unlit_redstone_torch" ->
-						blockId = Identifier.withDefaultNamespace("redstone_torch");
-				case "powered_repeater" ->
-						blockId = Identifier.withDefaultNamespace("repeater");
-				case "unpowered_repeater" ->
-						blockId = Identifier.withDefaultNamespace("repeater");
-				case "unpowered_comparator" ->
-						blockId = Identifier.withDefaultNamespace("comparator");
-				case "powered_comparator" ->
-						blockId = Identifier.withDefaultNamespace("comparator");
+				case "lit_redstone_lamp" -> blockId = Identifier.withDefaultNamespace("redstone_lamp");
+				case "lit_redstone_ore" -> blockId = Identifier.withDefaultNamespace("redstone_ore");
+				case "powered_repeater" -> blockId = Identifier.withDefaultNamespace("repeater");
+				case "unpowered_repeater" -> blockId = Identifier.withDefaultNamespace("repeater");
+				case "unpowered_comparator" -> blockId = Identifier.withDefaultNamespace("comparator");
+				case "powered_comparator" -> blockId = Identifier.withDefaultNamespace("comparator");
 				case "hardened_clay" -> blockId = Identifier.withDefaultNamespace("terracotta");
 				case "waterlily" -> blockId = Identifier.withDefaultNamespace("lily_pad");
 				case "brick_block" -> blockId = Identifier.withDefaultNamespace("bricks");
@@ -285,6 +289,7 @@ public class TemplateRuleBlock extends TemplateRule {
 
 							if (!smoothVariant.equals("nether_brick") && !smoothVariant.equals("stone_brick")) {
 								blockId = Identifier.withDefaultNamespace("smooth_" + stateProperties.getStringOr("variant", "stone"));
+								propertiesToIgnore.add("type");
 							}
 						}
 					}
@@ -292,7 +297,8 @@ public class TemplateRuleBlock extends TemplateRule {
 				case "quartz_block" -> {
 					switch (stateProperties.getStringOr("variant", "default")) {
 						case "chiseled" -> blockId = Identifier.withDefaultNamespace("chiseled_quartz_block");
-						case "lines_x", "lines_y", "lines_z" -> blockId = Identifier.withDefaultNamespace("quartz_pillar");
+						case "lines_x", "lines_y", "lines_z" ->
+								blockId = Identifier.withDefaultNamespace("quartz_pillar");
 						default -> blockId = Identifier.withDefaultNamespace("quartz_block");
 					}
 				}
@@ -308,10 +314,8 @@ public class TemplateRuleBlock extends TemplateRule {
 				case "skull" -> {
 					String skullType = data.childOrEmpty("teData").getStringOr("SkullType", "0b");
 					switch (skullType) {
-						case "0b" ->
-								blockId = Identifier.withDefaultNamespace("skeleton_skull");
-						case "1b" ->
-								blockId = Identifier.withDefaultNamespace("wither_skeleton_skull");
+						case "0b" -> blockId = Identifier.withDefaultNamespace("skeleton_skull");
+						case "1b" -> blockId = Identifier.withDefaultNamespace("wither_skeleton_skull");
 						case "2b" -> blockId = Identifier.withDefaultNamespace("zombie_head");
 						case "3b" -> blockId = Identifier.withDefaultNamespace("player_head");
 						case "4b" -> blockId = Identifier.withDefaultNamespace("creeper_head");
@@ -321,14 +325,10 @@ public class TemplateRuleBlock extends TemplateRule {
 				case "monster_egg" -> {
 					String blockType = stateProperties.getStringOr("variant", "stone");
 					switch (blockType) {
-						case "stone" ->
-								blockId = Identifier.withDefaultNamespace("infested_stone");
-						case "cobblestone" ->
-								blockId = Identifier.withDefaultNamespace("infested_cobblestone");
-						case "stone_brick" ->
-								blockId = Identifier.withDefaultNamespace("infested_stone_bricks");
-						case "mossy_brick" ->
-								blockId = Identifier.withDefaultNamespace("infested_mossy_stone_bricks");
+						case "stone" -> blockId = Identifier.withDefaultNamespace("infested_stone");
+						case "cobblestone" -> blockId = Identifier.withDefaultNamespace("infested_cobblestone");
+						case "stone_brick" -> blockId = Identifier.withDefaultNamespace("infested_stone_bricks");
+						case "mossy_brick" -> blockId = Identifier.withDefaultNamespace("infested_mossy_stone_bricks");
 						case "cracked_brick" ->
 								blockId = Identifier.withDefaultNamespace("infested_cracked_stone_bricks");
 						case "chiseled_brick" ->
@@ -358,21 +358,17 @@ public class TemplateRuleBlock extends TemplateRule {
 				case "double_plant" -> {
 					String grassType = stateProperties.getStringOr("variant", "double_grass");
 					switch (grassType) {
-						case "double_grass" ->
-								blockId = Identifier.withDefaultNamespace("tall_grass");
-						case "sunflower" ->
-								blockId = Identifier.withDefaultNamespace("sunflower");
+						case "double_grass" -> blockId = Identifier.withDefaultNamespace("tall_grass");
+						case "sunflower" -> blockId = Identifier.withDefaultNamespace("sunflower");
 						case "syringa" -> blockId = Identifier.withDefaultNamespace("lilac");
-						case "double_fern" ->
-								blockId = Identifier.withDefaultNamespace("large_fern");
-						case "double_rose" ->
-								blockId = Identifier.withDefaultNamespace("rose_bush");
+						case "double_fern" -> blockId = Identifier.withDefaultNamespace("large_fern");
+						case "double_rose" -> blockId = Identifier.withDefaultNamespace("rose_bush");
 						case "paeonia" -> blockId = Identifier.withDefaultNamespace("peony");
 						default -> blockId = Identifier.withDefaultNamespace(grassType);
 					}
+					propertiesToIgnore.add("facing");
 				}
-				case "wall_sign", "standing_sign" ->
-						blockId = Identifier.withDefaultNamespace("oak_sign");
+				case "wall_sign", "standing_sign" -> blockId = Identifier.withDefaultNamespace("oak_sign");
 				case "anvil" -> {
 					String damage = stateProperties.getStringOr("damage", "0");
 					switch (damage) {
@@ -384,13 +380,33 @@ public class TemplateRuleBlock extends TemplateRule {
 				case "torch" -> {
 					if (stateProperties.getStringOr("facing", "up").equals("up")) {
 						blockId = Identifier.withDefaultNamespace("torch");
+						propertiesToIgnore.add("facing");
 					} else {
 						blockId = Identifier.withDefaultNamespace("wall_torch");
 					}
 				}
-				case "redstone_torch" -> {
+				case "melon_stem" -> {
+					if (stateProperties.getStringOr("facing", "up").equals("up")) {
+						blockId = Identifier.withDefaultNamespace("attached_melon_stem");
+						propertiesToIgnore.add("facing");
+						propertiesToIgnore.add("age");
+					} else {
+						blockId = Identifier.withDefaultNamespace("melon_stem");
+					}
+				}
+				case "pumpkin_stem" -> {
+					if (stateProperties.getStringOr("facing", "up").equals("up")) {
+						blockId = Identifier.withDefaultNamespace("attached_pumpkin_stem");
+						propertiesToIgnore.add("facing");
+						propertiesToIgnore.add("age");
+					} else {
+						blockId = Identifier.withDefaultNamespace("pumpkin_stem");
+					}
+				}
+				case "unlit_redstone_torch", "redstone_torch" -> {
 					if (stateProperties.getStringOr("facing", "up").equals("up")) {
 						blockId = Identifier.withDefaultNamespace("redstone_torch");
+						propertiesToIgnore.add("facing");
 					} else {
 						blockId = Identifier.withDefaultNamespace("redstone_wall_torch");
 					}
@@ -406,10 +422,12 @@ public class TemplateRuleBlock extends TemplateRule {
 		} else if (blockId.getNamespace().equals("ancientwarfarestructure")) {
 			switch (blockId.getPath()) {
 				case "fire_pit" -> blockId = Identifier.withDefaultNamespace("campfire");
-				case "advanced_loot_chest", "loot_basket" -> blockId = BuiltInRegistries.BLOCK.getKey(AWBlocks.WARDED_BLOCK);
+				case "advanced_loot_chest", "loot_basket" ->
+						blockId = BuiltInRegistries.BLOCK.getKey(AWBlocks.WARDED_BLOCK);
 				case "advanced_spawner" -> blockId = BuiltInRegistries.BLOCK.getKey(AWBlocks.ADVANCED_SPAWNER);
 				case "urn" -> blockId = Identifier.withDefaultNamespace("decorated_pot");
-				case "coin_stack_gold", "coin_stack_copper", "coin_stack_silver", "coin_stack_ancient" -> blockId = BuiltInRegistries.BLOCK.getKey(AWBlocks.COIN_STACK);
+				case "coin_stack_gold", "coin_stack_copper", "coin_stack_silver", "coin_stack_ancient" ->
+						blockId = BuiltInRegistries.BLOCK.getKey(AWBlocks.COIN_STACK);
 				case "decorative_flag" -> blockId = BuiltInRegistries.BLOCK.getKey(AWBlocks.FACTION_BANNER);
 				case "chair", "table" -> {
 					String woodType = stateProperties.getStringOr("variant", "oak");
@@ -431,114 +449,108 @@ public class TemplateRuleBlock extends TemplateRule {
 			if (blockId.getNamespace().equals("minecraft")) {
 				System.out.println("block with id " + blockId + " not registered");
 				failComment.add("Block with id " + blockId + " is not registered on the server");
-			}
-			else {
+			} else {
 				System.out.println("modded block with id " + blockId + " not registered");
 				failComment.add("Modded block with id " + blockId + " is not registered on the server");
 			}
 			return Blocks.AIR.defaultBlockState();
 		}
 
-		Map<Property<?>, Comparable<?>> propertyMap = new HashMap<>();
 		Block block = opt.get().value();
 
-		BlockState defaultState = block.defaultBlockState();
-		for (Property<?> prop : defaultState.getProperties()) {
-			propertyMap.put(prop, defaultState.getValue(prop));
-		}
+		BlockState state = block.defaultBlockState();
 
 		if (originalId.getPath().contains("double_") && originalId.getPath().contains("_slab")) {
-			propertyMap.put(BlockStateProperties.SLAB_TYPE, SlabType.DOUBLE);
+			if (blockId.getPath().contains("_slab")) {
+				state = tryApplyProperty(propertiesToIgnore, state, BlockStateProperties.SLAB_TYPE, SlabType.DOUBLE);
+			}
 		}
 		if (originalId.getPath().equals("daylight_detector_inverted")) {
-			propertyMap.put(BlockStateProperties.INVERTED, true);
+			state = tryApplyProperty(propertiesToIgnore, state, BlockStateProperties.INVERTED, true);
 		}
 		if (originalId.getPath().contains("unlit_")) {
-			propertyMap.put(BlockStateProperties.LIT, false);
-		}
-		else if (originalId.getPath().contains("lit_")) {
-			propertyMap.put(BlockStateProperties.LIT, true);
+			state = tryApplyProperty(propertiesToIgnore, state, BlockStateProperties.LIT, false);
+		} else if (originalId.getPath().contains("lit_")) {
+			state = tryApplyProperty(propertiesToIgnore, state, BlockStateProperties.LIT, true);
 		}
 		if (originalId.getPath().contains("unpowered_")) {
-			propertyMap.put(BlockStateProperties.POWERED, false);
-		}
-		else if (originalId.getPath().contains("powered_")) {
-			propertyMap.put(BlockStateProperties.POWERED, true);
+			state = tryApplyProperty(propertiesToIgnore, state, BlockStateProperties.POWERED, false);
+		} else if (originalId.getPath().contains("powered_")) {
+			state = tryApplyProperty(propertiesToIgnore, state, BlockStateProperties.POWERED, true);
 		}
 		if (originalId.getPath().equals("skull")) {
-			byte rotationData = data.getByteOr("skullRotation", (byte)0);
-			propertyMap.put(SkullBlock.ROTATION, (int)rotationData);
+			byte rotationData = data.getByteOr("skullRotation", (byte) 0);
+			state = tryApplyProperty(propertiesToIgnore, state, SkullBlock.ROTATION, (int) rotationData);
 		}
 
 		if (blockId.getPath().equals("mushroom_stem") && !stateProperties.getStringOr("variant", "stem").equals("all_stem")) {
-			propertyMap.put(HugeMushroomBlock.UP, false);
-			propertyMap.put(HugeMushroomBlock.DOWN, false);
+			state = tryApplyProperty(propertiesToIgnore, state, HugeMushroomBlock.UP, false);
+			state = tryApplyProperty(propertiesToIgnore, state, HugeMushroomBlock.DOWN, false);
 		} else if (blockId.getPath().contains("mushroom_block")) {
-			propertyMap.put(HugeMushroomBlock.NORTH, false);
-			propertyMap.put(HugeMushroomBlock.SOUTH, false);
-			propertyMap.put(HugeMushroomBlock.EAST, false);
-			propertyMap.put(HugeMushroomBlock.WEST, false);
-			propertyMap.put(HugeMushroomBlock.UP, false);
-			propertyMap.put(HugeMushroomBlock.DOWN, false);
+			state = tryApplyProperty(propertiesToIgnore, state, HugeMushroomBlock.NORTH, false);
+			state = tryApplyProperty(propertiesToIgnore, state, HugeMushroomBlock.SOUTH, false);
+			state = tryApplyProperty(propertiesToIgnore, state, HugeMushroomBlock.EAST, false);
+			state = tryApplyProperty(propertiesToIgnore, state, HugeMushroomBlock.WEST, false);
+			state = tryApplyProperty(propertiesToIgnore, state, HugeMushroomBlock.UP, false);
+			state = tryApplyProperty(propertiesToIgnore, state, HugeMushroomBlock.DOWN, false);
 
 			switch (stateProperties.getStringOr("variant", "all_outside")) {
 				case "north" -> {
-					propertyMap.put(HugeMushroomBlock.UP, true);
-					propertyMap.put(HugeMushroomBlock.NORTH, true);
+					state = tryApplyProperty(propertiesToIgnore, state, HugeMushroomBlock.UP, true);
+					state = tryApplyProperty(propertiesToIgnore, state, HugeMushroomBlock.NORTH, true);
 				}
 				case "south" -> {
-					propertyMap.put(HugeMushroomBlock.UP, true);
-					propertyMap.put(HugeMushroomBlock.SOUTH, true);
+					state = tryApplyProperty(propertiesToIgnore, state, HugeMushroomBlock.UP, true);
+					state = tryApplyProperty(propertiesToIgnore, state, HugeMushroomBlock.SOUTH, true);
 				}
 				case "west" -> {
-					propertyMap.put(HugeMushroomBlock.UP, true);
-					propertyMap.put(HugeMushroomBlock.WEST, true);
+					state = tryApplyProperty(propertiesToIgnore, state, HugeMushroomBlock.UP, true);
+					state = tryApplyProperty(propertiesToIgnore, state, HugeMushroomBlock.WEST, true);
 				}
 				case "east" -> {
-					propertyMap.put(HugeMushroomBlock.UP, true);
-					propertyMap.put(HugeMushroomBlock.EAST, true);
+					state = tryApplyProperty(propertiesToIgnore, state, HugeMushroomBlock.UP, true);
+					state = tryApplyProperty(propertiesToIgnore, state, HugeMushroomBlock.EAST, true);
 				}
-				case "center" ->
-				{
-					propertyMap.put(HugeMushroomBlock.UP, true);
+				case "center" -> {
+					state = tryApplyProperty(propertiesToIgnore, state, HugeMushroomBlock.UP, true);
 				}
 				case "north_west" -> {
-					propertyMap.put(HugeMushroomBlock.UP, true);
-					propertyMap.put(HugeMushroomBlock.NORTH, true);
-					propertyMap.put(HugeMushroomBlock.WEST, true);
+					state = tryApplyProperty(propertiesToIgnore, state, HugeMushroomBlock.UP, true);
+					state = tryApplyProperty(propertiesToIgnore, state, HugeMushroomBlock.NORTH, true);
+					state = tryApplyProperty(propertiesToIgnore, state, HugeMushroomBlock.WEST, true);
 				}
 				case "north_east" -> {
-					propertyMap.put(HugeMushroomBlock.UP, true);
-					propertyMap.put(HugeMushroomBlock.NORTH, true);
-					propertyMap.put(HugeMushroomBlock.EAST, true);
+					state = tryApplyProperty(propertiesToIgnore, state, HugeMushroomBlock.UP, true);
+					state = tryApplyProperty(propertiesToIgnore, state, HugeMushroomBlock.NORTH, true);
+					state = tryApplyProperty(propertiesToIgnore, state, HugeMushroomBlock.EAST, true);
 				}
 				case "south_west" -> {
-					propertyMap.put(HugeMushroomBlock.UP, true);
-					propertyMap.put(HugeMushroomBlock.SOUTH, true);
-					propertyMap.put(HugeMushroomBlock.WEST, true);
+					state = tryApplyProperty(propertiesToIgnore, state, HugeMushroomBlock.UP, true);
+					state = tryApplyProperty(propertiesToIgnore, state, HugeMushroomBlock.SOUTH, true);
+					state = tryApplyProperty(propertiesToIgnore, state, HugeMushroomBlock.WEST, true);
 				}
 				case "south_east" -> {
-					propertyMap.put(HugeMushroomBlock.UP, true);
-					propertyMap.put(HugeMushroomBlock.SOUTH, true);
-					propertyMap.put(HugeMushroomBlock.EAST, true);
+					state = tryApplyProperty(propertiesToIgnore, state, HugeMushroomBlock.UP, true);
+					state = tryApplyProperty(propertiesToIgnore, state, HugeMushroomBlock.SOUTH, true);
+					state = tryApplyProperty(propertiesToIgnore, state, HugeMushroomBlock.EAST, true);
 				}
 				case "all_outside" -> {
-					propertyMap.put(HugeMushroomBlock.NORTH, true);
-					propertyMap.put(HugeMushroomBlock.SOUTH, true);
-					propertyMap.put(HugeMushroomBlock.EAST, true);
-					propertyMap.put(HugeMushroomBlock.WEST, true);
-					propertyMap.put(HugeMushroomBlock.UP, true);
-					propertyMap.put(HugeMushroomBlock.DOWN, true);
+					state = tryApplyProperty(propertiesToIgnore, state, HugeMushroomBlock.NORTH, true);
+					state = tryApplyProperty(propertiesToIgnore, state, HugeMushroomBlock.SOUTH, true);
+					state = tryApplyProperty(propertiesToIgnore, state, HugeMushroomBlock.EAST, true);
+					state = tryApplyProperty(propertiesToIgnore, state, HugeMushroomBlock.WEST, true);
+					state = tryApplyProperty(propertiesToIgnore, state, HugeMushroomBlock.UP, true);
+					state = tryApplyProperty(propertiesToIgnore, state, HugeMushroomBlock.DOWN, true);
 				}
 			}
 		}
 		if (blockId.getPath().equals("quartz_pillar")) {
 			String variant = stateProperties.getStringOr("variant", "lines_y");
-			propertyMap.put(RotatedPillarBlock.AXIS, Direction.Axis.byName(variant.replace("lines_", "")));
+			state = tryApplyProperty(propertiesToIgnore, state, RotatedPillarBlock.AXIS, Direction.Axis.byName(variant.replace("lines_", "")));
 		}
 		if (blockId.getPath().equals("coin_stack")) {
 			int size = Integer.parseInt(stateProperties.getStringOr("size", "8"));
-			propertyMap.put(CoinStackBlock.STACK_SIZE, CoinStackBlock.StackSize.byAmount(size));
+			state = tryApplyProperty(propertiesToIgnore, state, CoinStackBlock.STACK_SIZE, CoinStackBlock.StackSize.byAmount(size));
 
 			CoinMetal metal = switch (originalId.getPath().replace("coin_stack_", "")) {
 				case "copper" -> CoinMetal.COPPER;
@@ -546,7 +558,7 @@ public class TemplateRuleBlock extends TemplateRule {
 				case "ancient" -> CoinMetal.ANCIENT;
 				default -> CoinMetal.GOLD;
 			};
-			propertyMap.put(CoinStackBlock.METAL, metal);
+			state = tryApplyProperty(propertiesToIgnore, state, CoinStackBlock.METAL, metal);
 		}
 
 		//~ if <=1.21.11 'keySet' -> 'keys'
@@ -554,21 +566,21 @@ public class TemplateRuleBlock extends TemplateRule {
 			// TODO: check which one of these to check for item types
 			if (switch (propName) {
 				case "variant",
-					 "contents",
-					 "damage",
-					 "custom",
-					 "type",
-					 "wet",
-					 "explode",
-					 "color",
-					 "seamless",
-					 "nodrop",
-					 "check_decay",
-					 "legacy_data",
-					 "visible",
-					 "double",
-					 "size" -> true;
-				default -> false;
+				     "contents",
+				     "damage",
+				     "custom",
+				     "type",
+				     "wet",
+				     "explode",
+				     "color",
+				     "seamless",
+				     "nodrop",
+				     "check_decay",
+				     "legacy_data",
+				     "visible",
+				     "double",
+				     "size" -> true;
+				default -> propertiesToIgnore.contains(propName);
 			}) {
 				continue;
 			}
@@ -580,41 +592,71 @@ public class TemplateRuleBlock extends TemplateRule {
 						yield BlockStateProperties.HORIZONTAL_FACING;
 					} else if (block.getStateDefinition().getProperties().contains(BlockStateProperties.FACING_HOPPER)) {
 						yield BlockStateProperties.FACING_HOPPER;
+					} else if (block.getStateDefinition().getProperties().contains(BlockStateProperties.ROTATION_16)) {
+						yield BlockStateProperties.ROTATION_16;
 					} else {
 						yield BlockStateProperties.FACING;
 					}
 				}
 				case "shape" -> {
-					if (blockId.toString().contains("stairs")) {
+					if (blockId.getPath().contains("stairs")) {
 						yield BlockStateProperties.STAIRS_SHAPE;
-					}
-					else {
+					} else if (blockId.getPath().equals("rail")) {
 						yield BlockStateProperties.RAIL_SHAPE;
+					} else {
+						yield BlockStateProperties.RAIL_SHAPE_STRAIGHT;
 					}
 				}
 				case "half" -> {
-					if (blockId.toString().contains("door")) {
+					if (blockId.getPath().contains("door")) {
 						yield BlockStateProperties.DOUBLE_BLOCK_HALF;
-					}
-					else if (blockId.toString().contains("slab")) {
+					} else if (blockId.getPath().contains("slab")) {
 						yield BlockStateProperties.SLAB_TYPE;
-					}
-					else if (originalId.getPath().equals("double_plant")) {
+					} else if (originalId.getPath().equals("double_plant")) {
 						yield DoublePlantBlock.HALF;
-					}
-					else {
+					} else {
 						yield BlockStateProperties.HALF;
 					}
 				}
 				case "hinge" -> BlockStateProperties.DOOR_HINGE;
 				case "powered" -> BlockStateProperties.POWERED;
-				case "south" -> BlockStateProperties.SOUTH;
-				case "north" -> BlockStateProperties.NORTH;
-				case "east" -> BlockStateProperties.EAST;
-				case "west" -> BlockStateProperties.WEST;
+				case "south" -> {
+					if (blockId.getPath().contains("_wall")) {
+						yield BlockStateProperties.SOUTH_WALL;
+					} else {
+						yield BlockStateProperties.SOUTH;
+					}
+				}
+				case "north" -> {
+					if (blockId.getPath().contains("_wall")) {
+						yield BlockStateProperties.NORTH_WALL;
+					} else {
+						yield BlockStateProperties.NORTH;
+					}
+				}
+				case "east" -> {
+					if (blockId.getPath().contains("_wall")) {
+						yield BlockStateProperties.EAST_WALL;
+					} else {
+						yield BlockStateProperties.EAST;
+					}
+				}
+				case "west" -> {
+					if (blockId.getPath().contains("_wall")) {
+						yield BlockStateProperties.WEST_WALL;
+					} else {
+						yield BlockStateProperties.WEST;
+					}
+				}
 				case "up" -> BlockStateProperties.UP;
 				case "down" -> BlockStateProperties.DOWN;
-				case "axis" -> BlockStateProperties.AXIS;
+				case "axis" -> {
+					if (block.getStateDefinition().getProperties().contains(BlockStateProperties.HORIZONTAL_AXIS)) {
+						yield BlockStateProperties.HORIZONTAL_AXIS;
+					} else {
+						yield BlockStateProperties.AXIS;
+					}
+				}
 				case "lit" -> BlockStateProperties.LIT;
 				case "open" -> BlockStateProperties.OPEN;
 				case "part" -> BlockStateProperties.BED_PART;
@@ -626,12 +668,18 @@ public class TemplateRuleBlock extends TemplateRule {
 					case "chorus_flower" -> ChorusFlowerBlock.AGE;
 					case "pumpkin_stem", "melon_stem" -> StemBlock.AGE;
 					case "wheat", "potatoes", "carrots" -> CropBlock.AGE;
-					case "reeds" -> SugarCaneBlock.AGE;
+					case "sugar_cane" -> SugarCaneBlock.AGE;
 					case "fire" -> FireBlock.AGE;
 					case "cactus" -> CactusBlock.AGE;
 					default -> BlockStateProperties.AGE_25;
 				};
-				case "level" -> BlockStateProperties.LEVEL_CAULDRON;
+				case "level" -> {
+					if (block.getStateDefinition().getProperties().contains(BlockStateProperties.LEVEL)) {
+						yield BlockStateProperties.LEVEL;
+					} else {
+						yield BlockStateProperties.LEVEL_CAULDRON;
+					}
+				}
 				case "in_wall" -> BlockStateProperties.IN_WALL;
 				case "occupied" -> BlockStateProperties.OCCUPIED;
 				case "has_bottle_0" -> BlockStateProperties.HAS_BOTTLE_0;
@@ -656,17 +704,54 @@ public class TemplateRuleBlock extends TemplateRule {
 				case "mode" -> BlockStateProperties.MODE_COMPARATOR;
 				case "locked" -> BlockStateProperties.LOCKED;
 				case "transparent" -> AdvancedSpawnerBlock.TRANSPARENT;
-				default -> throw new TemplateParsingException.TemplateRuleParsingException("Unknown block state property: " + propName + " for block " + blockId);
+				default ->
+						throw new TemplateParsingException.TemplateRuleParsingException("Unknown block state property: " + propName + " for block " + blockId);
 			};
 			String propertyValue = stateProperties.getStringOr(propName, "");
 			if (propName.equals("decayable")) { // decayable to persistent flips the meaning of the property.
-				propertyValue = propertyValue.equals("true") ? "false" : "true";
+				propertyValue = Boolean.toString(!propertyValue.equals("true"));
 			}
-			Optional<? extends Comparable<?>> value = property.getValue(propertyValue);
-			value.ifPresent(v -> propertyMap.put(property, v));
+			state = applyProperty(state, property, propertyValue);
 		}
 
-		BlockState state = new BlockState(block, propertyMap.keySet().toArray(Property[]::new), propertyMap.values().toArray(Comparable[]::new));
+		return state;
+	}
+
+	private static <T extends Comparable<T>> BlockState applyProperty(
+			BlockState state,
+			Property<T> property,
+			String propertyValue
+	) {
+		Optional<T> value = property.getValue(propertyValue);
+		return value.map(v -> applyProperty(state, property, v)).orElse(state);
+	}
+
+	private static <T extends Comparable<T>> BlockState applyProperty(
+			BlockState state,
+			Property<T> property,
+			T value
+	) {
+		if (state.isAir()) {
+			return state;
+		}
+		try {
+			return state.setValue(property, value);
+		} catch (IllegalArgumentException illegalArgumentException) {
+			IO.println("!!Cannot set property " + property.getName() + " to value {" + value + "} for state " + state);
+		}
+
+		return state;
+	}
+
+	private static <T extends Comparable<T>> BlockState tryApplyProperty(
+			Set<String> propertiesToIgnore,
+			BlockState state,
+			Property<T> property,
+			T value
+	) {
+		if (!propertiesToIgnore.contains(property.getName())) {
+			return applyProperty(state, property, value);
+		}
 		return state;
 	}
 

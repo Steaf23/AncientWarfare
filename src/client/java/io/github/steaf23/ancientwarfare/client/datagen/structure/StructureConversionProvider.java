@@ -41,7 +41,7 @@ public class StructureConversionProvider implements DataProvider {
 		HolderLookup.Provider lookup = this.registries.join();
 
 		converter = new LegacyConverter(cache);
-		Path structureList = Paths.get("../aw2_data/assets/ancientwarfare/template/empire_town.txt");
+		Path structureList = Paths.get("../../aw2_data/assets/ancientwarfare/template/all_structures.txt");
 		Path base = structureList.getParent();
 
 		try {

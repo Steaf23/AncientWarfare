@@ -73,7 +73,11 @@ loom {
 
     runConfigs.all {
         vmArgs("-Dmixin.debug.export=true") // Exports transformed classes for debugging
-        runDir = "../../run" // Shares the run directory between versions
+        if (name == "datagen") {
+            runDir = "../../run/datagen"
+        } else {
+            runDir = "../../run"
+        }
     }
 }
 

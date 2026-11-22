@@ -8,7 +8,6 @@ import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.Style;
 import net.minecraft.resources.Identifier;
-import org.joml.Matrix3x2f;
 //? if <=1.21.11
 //import net.minecraft.client.gui.render.state.GuiTextRenderState;
 

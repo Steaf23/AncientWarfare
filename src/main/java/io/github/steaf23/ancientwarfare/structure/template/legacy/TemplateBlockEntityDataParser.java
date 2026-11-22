@@ -206,6 +206,8 @@ public class TemplateBlockEntityDataParser {
 								case "soldier.elite" -> "elite_soldier";
 								case "leader.elite" -> "elite_leader";
 								case "archer.elite" -> "elite_archer";
+								case "civilian.male" -> "male_civilian";
+								case "civilian.female" -> "female_civilian";
 								default -> npcArchetype;
 							};
 							entityId = "ancientwarfare:faction_npc";
